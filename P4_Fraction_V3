@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>香港餅店 - 分數視覺化學習工具 (P4 專業優化版)</title>
+    <style>
+        :root {
+            --primary-color: #e67e22;
+            --secondary-color: #f1c40f;
+            --bg-color: #fcf8f2;
+            --card-bg: #ffffff;
+            --text-color: #2c3e50;
+            --cake-color: #ffcc33; /* 更鮮明的蛋糕黃 */
+            --cake-crust: #d35400;  /* 蛋糕金黃色邊緣 */
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Helvetica Neue', Arial, 'Microsoft JhengHei', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 24px rgba(230, 126, 34, 0.15);
+            border: 3px solid var(--secondary-color);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+            border-bottom: 2px dashed var(--secondary-color);
+            padding-bottom: 15px;
+        }
+
+        header h1 {
+            margin: 0;
+            color: var(--primary-color);
+            font-size: 28px;
+        }
+
+        header p {
+            margin: 5px 0 0 0;
+            color: #7f8c8d;
+            font-size: 16px;
+        }
+
+        .control-panel {
+            background: #fef9e7;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 25px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .control-panel {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .control-group label {
+            font-weight: bold;
+            margin-bottom: 8px;
+            font-size: 16px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .control-group label span {
+            color: var(--primary-color);
+            font-size: 20px;
+            background: #fff;
+            padding: 2px 10px;
+            border-radius: 5px;
+            border: 1px solid var(--primary-color);
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            cursor: pointer;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 5px;
+        }
+
+        button {
+            flex: 1;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            box-shadow: 0 4px 0 #b35d10;
+        }
+
+        button:hover { background: #d35400; }
+        button:active { transform: translateY(4px); box-shadow: none; }
+        button.btn-clear { background: #7f8c8d; box-shadow: 0 4px 0 #596263; }
+        button.btn-clear:hover { background: #95a5a6; }
+
+        /* 分數顯示區域 */
+        .display-panel {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 40px;
+            margin-bottom: 30px;
+            background: #fdfefe;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #edf2f7;
+        }
+
+        .fraction-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            font-weight: bold;
+            min-width: 160px; /* 加寬以容納新標籤 */
+        }
+
+        .fraction-type-label {
+            font-size: 14px;
+            color: #7f8c8d;
+            margin-bottom: 10px;
+            font-weight: normal;
+            background: #ebeef5;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+
+        .fraction {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            line-height: 1.1;
+        }
+
+        .numerator {
+            padding: 0 10px;
+            border-bottom: 3px solid var(--text-color);
+        }
+
+        .denominator {
+            padding: 0 10px;
+        }
+
+        .mixed-fraction {
+            display: flex;
+            align-items: center;
+        }
+
+        .whole-number {
+            font-size: 48px;
+            margin-right: 8px;
+            color: var(--primary-color);
+        }
+
+        .equal-sign {
+            font-size: 32px;
+            color: #bdc3c7;
+        }
+
+        /* 蛋糕展示區域 */
+        .bakery-showcase {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 25px;
+            justify-content: center;
+            background: #f4f6f7;
+            padding: 25px;
+            border-radius: 12px;
+            min-height: 220px;
+        }
+
+        .plate {
+            width: 150px;
+            height: 150px;
+            background: #eef2f3;
+            border: 4px dashed #bdc3c7;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.05);
+        }
+
+        .plate.active {
+            border-color: var(--secondary-color);
+            background: #fff;
+        }
+
+        /* SVG 蛋糕樣式 */
+        .cake-svg {
+            width: 125px;
+            height: 125px;
+            transform: rotate(-90deg); /* 讓第一片從正上方12點鐘開始 */
+        }
+
+        /* 蛋糕切件外皮樣式 */
+        .cake-slice-crust {
+            fill: none;
+            stroke: var(--cake-crust);
+            stroke-width: 5;
+            stroke-linecap: round;
+        }
+
+        /* 蛋糕切件內餡主體 */
+        .cake-slice-body {
+            fill: var(--cake-color);
+            stroke: #000000; /* 純黑粗邊框 */
+            stroke-width: 2.5;
+            stroke-linejoin: round;
+        }
+
+        /* 蛋糕背面的虛線盤墊 */
+        .cake-bg-circle {
+            fill: #f8fafc;
+            stroke: #cbd5e1;
+            stroke-width: 1.5;
+            stroke-dasharray: 4;
+        }
+        
+        .plate-label {
+            position: absolute;
+            bottom: -15px;
+            background: var(--text-color);
+            color: white;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: bold;
+            white-space: nowrap;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🥧 香港餅店 (The Hong Kong Bakery)</h1>
+        <p>動手切西式蛋糕：觀察「假分數」怎樣變成「帶分數或整數」吧！</p>
+    </header>
+
+    <div class="control-panel">
+        <div class="control-group">
+            <label for="denominatorRange">
+                每個蛋糕切成幾等份？(分母：2-20) 
+                <span id="denomVal">4</span>
+            </label>
+            <input type="range" id="denominatorRange" min="2" max="20" value="4">
+        </div>
+
+        <div class="control-group">
+            <label>烘焙出多少個切片？(分子)</label>
+            <div class="btn-group">
+                <button onclick="changeSlices(1)">＋ 加 1 片</button>
+                <button onclick="changeSlices(-1)">－ 減 1 片</button>
+                <button class="btn-clear" onclick="resetSlices()">重設</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="display-panel">
+        <div class="fraction-box">
+            <div class="fraction-type-label">假分數 (Improper)</div>
+            <div class="fraction">
+                <span class="numerator" id="impNum">7</span>
+                <span class="denominator" id="impDen">4</span>
+            </div>
+        </div>
+
+        <div class="equal-sign">＝</div>
+
+        <div class="fraction-box">
+            <div class="fraction-type-label" id="mixedLabel">帶分數 / 整數</div>
+            <div id="mixedDisplay">
+                </div>
+        </div>
+    </div>
+
+    <div class="bakery-showcase" id="showcase">
+        </div>
+</div>
+
+<script>
+    let denominator = 4;
+    let totalSlices = 7; // 預設 7/4 = 1 又 3/4
+
+    const denomRange = document.getElementById('denominatorRange');
+    const denomValShow = document.getElementById('denomVal');
+    const impNumShow = document.getElementById('impNum');
+    const impDenShow = document.getElementById('impDen');
+    const mixedLabel = document.getElementById('mixedLabel');
+    const mixedDisplay = document.getElementById('mixedDisplay');
+    const showcase = document.getElementById('showcase');
+
+    // 監聽拉桿變更分母
+    denomRange.addEventListener('input', (e) => {
+        denominator = parseInt(e.target.value);
+        denomValShow.textContent = denominator;
+        if (totalSlices > denominator * 5) {
+            totalSlices = denominator * 2; 
+        }
+        updateApp();
+    });
+
+    function changeSlices(amount) {
+        totalSlices = Math.max(0, totalSlices + amount);
+        if (totalSlices > denominator * 5) {
+            totalSlices = denominator * 5;
+        }
+        updateApp();
+    }
+
+    function resetSlices() {
+        totalSlices = 0;
+        updateApp();
+    }
+
+    // 用於繪製蛋糕主體（扇形）的路徑
+    function createSlicePath(startAngle, endAngle) {
+        const radius = 50;
+        const center = 60;
+        const startRad = (startAngle * Math.PI) / 180;
+        const endRad = (endAngle * Math.PI) / 180;
+        
+        const x1 = center + radius * Math.cos(startRad);
+        const y1 = center + radius * Math.sin(startRad);
+        const x2 = center + radius * Math.cos(endRad);
+        const y2 = center + radius * Math.sin(endRad);
+        
+        const largeArcFlag = (endAngle - startAngle) > 180 ? 1 : 0;
+        return `M ${center} ${center} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2} Z`;
+    }
+
+    // 用於繪製蛋糕外圍邊緣（金色弧線皮）的路徑
+    function createCrustPath(startAngle, endAngle) {
+        const radius = 50;
+        const center = 60;
+        const startRad = (startAngle * Math.PI) / 180;
+        const endRad = (endAngle * Math.PI) / 180;
+        
+        const x1 = center + radius * Math.cos(startRad);
+        const y1 = center + radius * Math.sin(startRad);
+        const x2 = center + radius * Math.cos(endRad);
+        const y2 = center + radius * Math.sin(endRad);
+        
+        const largeArcFlag = (endAngle - startAngle) > 180 ? 1 : 0;
+        return `M ${x1} ${y1} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`;
+    }
+
+    // 計算並繪製整個應用程式介面
+    function updateApp() {
+        // 1. 更新假分數數字
+        impNumShow.textContent = totalSlices;
+        impDenShow.textContent = denominator;
+
+        // 2. 計算帶分數或整數
+        const whole = Math.floor(totalSlices / denominator);
+        const remainder = totalSlices % denominator;
+
+        // 動態高亮標籤提醒學生當前是「整數」還是「帶分數」
+        if (totalSlices === 0) {
+            mixedLabel.textContent = "整數 (Integer)";
+            mixedDisplay.innerHTML = `<span style="font-size: 48px; color: #bdc3c7;">0</span>`;
+        } else if (remainder === 0) {
+            mixedLabel.textContent = "整數 (Integer)";
+            mixedDisplay.innerHTML = `<span class="whole-number">${whole}</span>`;
+        } else {
+            mixedLabel.textContent = "帶分數 (Mixed Fraction)";
+            mixedDisplay.innerHTML = `
+                <div class="mixed-fraction">
+                    ${whole > 0 ? `<span class="whole-number">${whole}</span>` : ''}
+                    <div class="fraction">
+                        <span class="numerator">${remainder}</span>
+                        <span class="denominator">${denominator}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 3. 渲染盤子與 SVG 蛋糕切件
+        showcase.innerHTML = '';
+        
+        const platesNeeded = Math.max(1, Math.ceil(totalSlices / denominator));
+        const displayPlatesCount = Math.min(5, Math.max(platesNeeded, 1));
+
+        let slicesLeft = totalSlices;
+
+        for (let p = 0; p < displayPlatesCount; p++) {
+            const plate = document.createElement('div');
+            plate.className = `plate ${slicesLeft > 0 ? 'active' : ''}`;
+            
+            const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            svg.setAttribute("class", "cake-svg");
+            svg.setAttribute("viewBox", "0 0 120 120");
+
+            // 灰色虛線底圈
+            const bgCircle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            bgCircle.setAttribute("cx", "60");
+            bgCircle.setAttribute("cy", "60");
+            bgCircle.setAttribute("r", "50");
+            bgCircle.setAttribute("class", "cake-bg-circle");
+            svg.appendChild(bgCircle);
+            
+            const slicesInThisTart = Math.min(denominator, slicesLeft);
+            const anglePerSlice = 360 / denominator;
+
+            // 渲染切件蛋糕圖案
+            for (let s = 0; s < slicesInThisTart; s++) {
+                // 為了讓切件更明顯，我們在每片之間留下微小的物理空隙 (0.6度)
+                const gap = 0.6;
+                const startAngle = s * anglePerSlice + gap/2;
+                const endAngle = (s + 1) * anglePerSlice - gap/2; 
+                
+                // 1. 畫蛋糕主體扇形（帶純黑粗邊框）
+                const pathBody = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                pathBody.setAttribute("d", createSlicePath(startAngle, endAngle));
+                pathBody.setAttribute("class", "cake-slice-body");
+                svg.appendChild(pathBody);
+
+                // 2. 畫蛋糕邊緣烤焙外皮（金色弧線，凸顯它是蛋糕切件）
+                const pathCrust = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                pathCrust.setAttribute("d", createCrustPath(startAngle, endAngle));
+                pathCrust.setAttribute("class", "cake-slice-crust");
+                svg.appendChild(pathCrust);
+            }
+            
+            plate.appendChild(svg);
+            
+            // 設置盤子下方文字標籤
+            const label = document.createElement('div');
+            label.className = 'plate-label';
+            if (slicesLeft >= denominator) {
+                label.textContent = `1 個整蛋糕 (${denominator}/${denominator})`;
+            } else if (slicesLeft > 0) {
+                label.textContent = `${slicesLeft} / ${denominator}`;
+            } else {
+                label.textContent = `0 / ${denominator}`;
+            }
+            plate.appendChild(label);
+            
+            slicesLeft -= slicesInThisTart;
+            showcase.appendChild(plate);
+        }
+    }
+
+    // 初始化執行
+    updateApp();
+</script>
+
+</body>
+</html>
